@@ -79,6 +79,8 @@ define(["SuiteScripts/jQuery Plugins/Moment JS/moment.min",
         details: date_of_week,
     });
 
+    var apiDateJSON = year + "-" + setMonth + "-" + date
+
     var netsuiteDateFormat = dateSelected2Date(
         year + "-" + setMonth + "-" + date
     );
@@ -383,7 +385,14 @@ define(["SuiteScripts/jQuery Plugins/Moment JS/moment.min",
 
                 if (isNullorEmpty(old_service_id)) {
 
-
+                    log.audit({
+                        title: "appServiceStopCustomer",
+                        details: appServiceStopCustomer,
+                    });
+                    log.audit({
+                        title: "appServiceStopService",
+                        details: appServiceStopService,
+                    });
                     //Create App Job Group
                     app_job_group_id2 = createAppJobGroup(
                         appServiceStopServiceText,
@@ -796,6 +805,7 @@ define(["SuiteScripts/jQuery Plugins/Moment JS/moment.min",
         var app_job_id = app_job_rec.save();
 
         var apiBody = '{"jobs": [{';
+        apiBody += '"date": "' + convertDateToDDMMYYYYDash(apiDateJSON) + '",';
         apiBody += '"ns_id": "' + app_job_id + '",';
         apiBody += '"e_id": "' + app_job_id + '",';
         apiBody += '"lpo": "true",';
