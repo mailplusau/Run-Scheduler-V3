@@ -296,6 +296,7 @@ define(["SuiteScripts/jQuery Plugins/Moment JS/moment.min",
                         }
                     });
                 }
+                activeOperator = removeDuplicates(activeOperator);
 
                 if (!isNullorEmpty(appServiceAddressBook)) {
                     //Load the lead record
@@ -848,7 +849,7 @@ define(["SuiteScripts/jQuery Plugins/Moment JS/moment.min",
 
         try {
             var apiResponse = https.post({
-                url: "https://app.mailplus.com.au/api/v1/general/ns_jobs",
+                url: "https://app.mailplus.com.au/api/v1/general/ns_jobs?run=false",
                 body: apiBody,
                 headers: apiHeaders,
             });
@@ -856,7 +857,7 @@ define(["SuiteScripts/jQuery Plugins/Moment JS/moment.min",
         } catch (error) {
             if (error.name == "SSS_REQUEST_TIME_EXCEEDED") {
                 var apiResponse = https.post({
-                    url: "https://app.mailplus.com.au/api/v1/general/ns_jobs",
+                    url: "https://app.mailplus.com.au/api/v1/general/ns_jobs?run=false",
                     body: apiBody,
                     headers: apiHeaders,
                 });
@@ -1052,6 +1053,16 @@ define(["SuiteScripts/jQuery Plugins/Moment JS/moment.min",
         }
 
         return result;
+    }
+
+    function removeDuplicates(arr) {
+        var unique = [];
+        for (var i = 0; i < arr.length; i++) {
+            if (unique.indexOf(arr[i]) === -1) {
+                unique.push(arr[i]);
+            }
+        }
+        return unique;
     }
 
     /**
