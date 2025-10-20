@@ -202,7 +202,49 @@ define(["SuiteScripts/jQuery Plugins/Moment JS/moment.min",
             });
 
             log.debug({
-                title: "lpoParentCustomerInternalId",
+                title: "lpoParentCustomerInternalId BEFORE CHECK",
+                details: lpoParentCustomerInternalId,
+            });
+
+            if (isNullorEmpty(lpoParentCustomerInternalId)) {
+                log.debug({
+                    title: "Get the Parent LPO Customer Internal ID from the Main Customer Parent Record",
+                    details: '',
+                });
+
+                log.debug({
+                    title: "appServiceStopCustomer",
+                    details: appServiceStopCustomer,
+                });
+
+                var mainCustomerParentRecord = record.load({
+                    type: record.Type.CUSTOMER,
+                    id: appServiceStopCustomer
+                });
+
+                var mainCustomerParentParentInternalId = mainCustomerParentRecord.getValue({
+                    fieldId: 'parent'
+                });
+
+                var mainCustomerParentRecord = record.load({
+                    type: record.Type.CUSTOMER,
+                    id: mainCustomerParentParentInternalId
+                });
+
+                var mainCustomerLPOParentInternalID = mainCustomerParentRecord.getValue({
+                    fieldId: 'parent'
+                });
+                var mainCustomerParentLinkedLPOCustomerInternalId = mainCustomerParentRecord.getValue({
+                    fieldId: 'custentity_lpo_parent_account'
+                });
+
+                if (mainCustomerLPOParentInternalID == mainCustomerParentLinkedLPOCustomerInternalId) {
+                    lpoParentCustomerInternalId = mainCustomerParentLinkedLPOCustomerInternalId;
+                }
+            }
+
+            log.debug({
+                title: "lpoParentCustomerInternalId AFTER CHECK",
                 details: lpoParentCustomerInternalId,
             });
 
@@ -254,23 +296,28 @@ define(["SuiteScripts/jQuery Plugins/Moment JS/moment.min",
                 var lpoNameArray = lpoName.split(' - ');
                 lpoName = lpoNameArray[0].trim();
 
-                if (!isNullorEmpty(lpoLinkedZees)) {
-                    lpoLinkedZees = lpoLinkedZees.toString();
-                    log.debug({
-                        title: 'lpoLinkedZees',
-                        details: lpoLinkedZees
-                    })
-                    if (lpoLinkedZees.indexOf(",") != -1) {
-                        var lpoLinkedZeesArray = lpoLinkedZees.split(",");
-                    } else {
-                        var lpoLinkedZeesArray = [];
-                        lpoLinkedZeesArray.push(lpoLinkedZees);
-                    }
-                }
+                // if (!isNullorEmpty(lpoLinkedZees)) {
+                //     lpoLinkedZees = lpoLinkedZees.toString();
+                //     log.debug({
+                //         title: 'lpoLinkedZees',
+                //         details: lpoLinkedZees
+                //     })
+                //     if (lpoLinkedZees.indexOf(",") != -1) {
+                //         var lpoLinkedZeesArray = lpoLinkedZees.split(",");
+                //     } else {
+                //         var lpoLinkedZeesArray = [];
+                //         lpoLinkedZeesArray.push(lpoLinkedZees);
+                //     }
+                // }
+
+                var lpoLinkedZeesArray = [];
+                lpoLinkedZeesArray.push(appServiceStopFranchisee);
+
                 log.debug({
                     title: 'lpoLinkedZeesArray',
                     details: lpoLinkedZeesArray
                 })
+
 
                 //Get active operators based on the AP suburb mapping from the linked franchisees to the LPO Parent Record
                 for (var x = 0; x < lpoLinkedZeesArray.length; x++) {
@@ -283,20 +330,35 @@ define(["SuiteScripts/jQuery Plugins/Moment JS/moment.min",
                         fieldId: "custentity_ap_suburbs_json",
                     })
 
+                    log.debug({
+                        title: 'zeeJSONString',
+                        details: zeeJSONString
+                    })
+
                     var zeeJSON = JSON.parse(zeeJSONString);
                     zeeJSON.forEach(function (suburb) {
-                        if (!isNullorEmpty(suburb.primary_op)) {
-                            if (Array.isArray(suburb.primary_op)) {
-                                for (var i = 0; i < suburb.primary_op.length; i++) {
-                                    activeOperator.push(suburb.primary_op[i]);
+                        if (!isNullorEmpty(suburb.parent_lpo_id)) {
+                            if (suburb.parent_lpo_id == lpoParentCustomerInternalId) {
+                                // lpoSuburbMappingJSON.push(suburb);
+                                if (!isNullorEmpty(suburb.primary_op)) {
+                                    if (Array.isArray(suburb.primary_op)) {
+                                        for (var i = 0; i < suburb.primary_op.length; i++) {
+                                            activeOperator.push(suburb.primary_op[i]);
+                                        }
+                                    } else {
+                                        activeOperator.push(suburb.primary_op);
+                                    }
                                 }
-                            } else {
-                                activeOperator.push(suburb.primary_op);
                             }
                         }
                     });
                 }
                 activeOperator = removeDuplicates(activeOperator);
+
+                log.debug({
+                    title: 'activeOperator',
+                    details: activeOperator
+                })
 
                 if (!isNullorEmpty(appServiceAddressBook)) {
                     //Load the lead record
@@ -514,6 +576,11 @@ define(["SuiteScripts/jQuery Plugins/Moment JS/moment.min",
                 return true;
             }
         });
+
+        log.audit({
+            title: "Service Stops Processed",
+            details: count
+        })
     }
 
     /**
